@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { SectionHead } from './PageParts.jsx';
 import { ArrowUpRight } from '../layout/icons.jsx';
-import { categoryTitle, inCategory, priceParts, retrySite, scheduleLabel, useSite } from '../../data/cms.js';
+import { categoryTitle, closedMessage, inCategory, isOpen, priceParts, retrySite, scheduleLabel, seatsLeftLabel, useSite } from '../../data/cms.js';
 
 /** Type + price badges (e.g. "Webinar", "Free" / "₹4,999"). */
 /** Price as shown to visitors: "₹99", or "₹99 ~~₹199~~ 50% off" for an offer. */
@@ -30,7 +30,31 @@ export function ProgrammeBadges({ p, className = '' }) {
     <span className={`edt-prog__badges ${className}`}>
       {p.type && <span className="edt-badge edt-badge--type">{p.type}</span>}
       <Price pricing={p.pricing} />
+      <RegistrationBadge p={p} />
     </span>
+  );
+}
+
+/** "Registrations closed", or "Only X seats left" when auto-close by seats is on. */
+export function RegistrationBadge({ p }) {
+  if (!isOpen(p)) return <span className="edt-badge edt-badge--closed">Registrations closed</span>;
+  const left = seatsLeftLabel(p);
+  return left ? <span className="edt-badge edt-badge--seats">{left}</span> : null;
+}
+
+/** The enrol button, or a greyed-out "Registrations closed" when closed. */
+export function EnrolButton({ p, label = 'Enquire / Enrol', className = '' }) {
+  if (!isOpen(p)) {
+    return (
+      <span className={`edt-btn edt-btn--closed ${className}`} role="button" aria-disabled="true" title={closedMessage(p)}>
+        Registrations closed
+      </span>
+    );
+  }
+  return (
+    <Link className={`edt-btn edt-btn--primary ${className}`} to={p.enrolPath}>
+      {label} <ArrowUpRight />
+    </Link>
   );
 }
 
@@ -101,9 +125,7 @@ export function ProgrammeCard({ p }) {
         </details>
       )}
       <div className="edt-prog__actions">
-        <Link className="edt-btn edt-btn--primary edt-prog__cta" to={p.enrolPath}>
-          Enquire / Enrol <ArrowUpRight />
-        </Link>
+        <EnrolButton p={p} className="edt-prog__cta" />
         {p.pagePath && (
           <Link className="edt-btn edt-btn--ghost edt-prog__cta" to={p.pagePath}>
             View full programme <span aria-hidden="true">→</span>

@@ -6,6 +6,7 @@ import { initClarity, initGoogleTag } from './analytics.js';
 export const API_URL = (import.meta.env.VITE_API_URL || 'https://api.edutou.in').replace(/\/+$/, '');
 
 const EMPTY = { categories: [], domains: [], programmes: [], enrolForm: null };
+const OPEN = { open: true, message: '', seatsLeft: null };
 
 // The last good copy is kept in the browser, so menus and programmes still show
 // instantly on the next visit, and if the API is briefly unreachable.
@@ -39,6 +40,9 @@ function withPaths(data) {
     // The full page lives under the programme's main category.
     pagePath: p.data.page?.enabled ? `/programmes/${p.data.category}/${p.slug}` : null,
     enrolPath: `/enroll?programme=${encodeURIComponent(p.slug)}`,
+    // Live state from the API. Kept apart from p.data.registration (the admin settings),
+    // which the spread above copies onto the programme.
+    regState: p.registration ?? OPEN,
   }));
   initClarity(data.analytics?.clarityProjectId);
   initGoogleTag(data.analytics?.googleTagId);
@@ -88,6 +92,18 @@ export function useSite() {
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
+
+export const DEFAULT_CLOSED_MESSAGE = 'Registrations are closed. All slots are full.';
+
+/** Whether a programme is taking registrations (open when the API says nothing). */
+export const isOpen = (p) => p?.regState?.open !== false;
+export const closedMessage = (p) => p?.regState?.message || DEFAULT_CLOSED_MESSAGE;
+/** "Only X seats left": only sent when auto-close by seats is on; shown at 10 or fewer. */
+export const seatsLeftLabel = (p) => {
+  const n = p?.regState?.seatsLeft;
+  if (!isOpen(p) || n == null || n > 10 || n <= 0) return null;
+  return n === 1 ? 'Only 1 seat left' : `Only ${n} seats left`;
+};
 
 export const inCategory = (p, id) => p.category === id || (p.alsoIn ?? []).includes(id);
 

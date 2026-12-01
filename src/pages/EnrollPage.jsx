@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { PageHero } from '../components/page/PageParts.jsx';
 import { Price, ProgrammeBadges, SiteStatus } from '../components/page/Catalogue.jsx';
-import { API_URL, categoryTitle, paysOnline, priceParts, scheduleLabel, useSite } from '../data/cms.js';
+import { API_URL, categoryTitle, closedMessage, isOpen, paysOnline, priceParts, retrySite, scheduleLabel, useSite } from '../data/cms.js';
 import { track } from '../data/analytics.js';
 import usePageTitle from './usePageTitle.js';
 
@@ -60,10 +60,15 @@ export default function EnrollPage() {
   const [status, setStatus] = useState('idle'); // idle | sending | done
   const [errors, setErrors] = useState({});
   const [done, setDone] = useState(null);
+  // Set when the server says the programme closed while this page was open.
+  const [closedNow, setClosedNow] = useState(null);
 
   const programmes = site.programmes;
   const selected = useMemo(() => programmes.find((p) => p.slug === requested) ?? null, [programmes, requested]);
   const choice = selected ? selected.slug : GENERAL;
+  // Closed programmes are not offered in the list; a direct link shows the closed message instead.
+  const openProgrammes = useMemo(() => programmes.filter(isOpen), [programmes]);
+  const closed = closedNow ? { title: closedNow.title, message: closedNow.message } : selected && !isOpen(selected) ? { title: selected.title, message: closedMessage(selected) } : null;
   const form = site.enrolForm;
 
   const choose = (slug) => {
@@ -150,6 +155,13 @@ export default function EnrollPage() {
         if (body.data?.payment) return pay(body.data.payment, data.email);
         return finish(body.data, data.email);
       }
+      if (body.error?.code === 'REGISTRATION_CLOSED') {
+        track('enrol_closed', { programme: choice });
+        setClosedNow({ title: selected?.title ?? '', message: body.error.message });
+        setStatus('idle');
+        retrySite();
+        return;
+      }
       setErrors(body.error?.errors ?? { form: body.error?.message ?? 'Something went wrong. Please try again.' });
     } catch {
       setErrors({ form: 'Network error. Please check your connection and try again.' });
@@ -194,6 +206,20 @@ export default function EnrollPage() {
                 </Link>
               </div>
             </div>
+          ) : closed ? (
+            <div className="edt-card edt-enrol__done edt-enrol__closed" role="status">
+              <span className="edt-enrol__tick edt-enrol__tick--closed" aria-hidden="true">
+                ✕
+              </span>
+              <h2>Registrations closed</h2>
+              {closed.title && <p className="edt-enrol__for">{closed.title}</p>}
+              <p>{closed.message}</p>
+              <div className="edt-enrol__done-actions">
+                <Link className="edt-btn edt-btn--primary" to="/programmes">
+                  See other programmes
+                </Link>
+              </div>
+            </div>
           ) : (
             <div className="edt-enrol__grid">
               <form className="edt-card edt-enrol__form" onSubmit={onSubmit} noValidate>
@@ -203,7 +229,7 @@ export default function EnrollPage() {
                 <Field id="enrol-programme" label="Programme" error={errors.programme}>
                   <select id="enrol-programme" className="edt-input" value={choice} onChange={(e) => choose(e.target.value)} {...describe('programme')}>
                     <option value={GENERAL}>Not sure yet / general enquiry</option>
-                    {programmes.map((p) => (
+                    {openProgrammes.map((p) => (
                       <option key={p.slug} value={p.slug}>
                         {p.title}
                         {p.type ? ` (${p.type})` : ''}

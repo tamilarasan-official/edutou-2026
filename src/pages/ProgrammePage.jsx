@@ -1,9 +1,9 @@
 import { useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { CtaBand, PageHero, SectionHead } from '../components/page/PageParts.jsx';
-import { ProgrammeBadges } from '../components/page/Catalogue.jsx';
+import { EnrolButton, ProgrammeBadges } from '../components/page/Catalogue.jsx';
 import { ArrowUpRight } from '../components/layout/icons.jsx';
-import { categoryTitle, inCategory, scheduleLabel, useSite } from '../data/cms.js';
+import { categoryTitle, closedMessage, inCategory, isOpen, scheduleLabel, useSite } from '../data/cms.js';
 import NotFoundPage from './NotFoundPage.jsx';
 import { track } from '../data/analytics.js';
 import usePageTitle from './usePageTitle.js';
@@ -267,15 +267,14 @@ export default function ProgrammePage() {
           </dl>
         )}
         <div className="edt-center">
-          <Link className="edt-btn edt-btn--primary" to={p.enrolPath}>
-            {enrolLabel} <ArrowUpRight />
-          </Link>
+          <EnrolButton p={p} label={enrolLabel} />
           {counsellor && (
             <a className="edt-btn edt-btn--ghost" href={telHref(counsellor.phone)}>
               Call our counsellor <ArrowUpRight />
             </a>
           )}
         </div>
+        {!isOpen(p) && <p className="edt-center edt-closed-note">{closedMessage(p)}</p>}
       </section>
 
       {page.blocks.map((b) => {
@@ -307,7 +306,7 @@ export default function ProgrammePage() {
           title={page.cta.title}
           text={page.cta.text}
           actions={[
-            { label: enrolLabel, href: p.enrolPath },
+            ...(isOpen(p) ? [{ label: enrolLabel, href: p.enrolPath }] : []),
             ...(counsellor ? [{ label: `Call ${counsellor.name || 'our counsellor'}`, href: telHref(counsellor.phone) }] : []),
           ]}
         />
