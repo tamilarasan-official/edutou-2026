@@ -29,6 +29,8 @@ export default function App() {
         <Route path="enroll" element={<EnrollPage />} />
         <Route path="enrol" element={<EnrollPage />} />
         <Route path="verify-certificate" element={<VerifyCertificatePage />} />
+        <Route path="certifications" element={<VerifyCertificatePage />} />
+        <Route path="certificates" element={<VerifyCertificatePage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>
