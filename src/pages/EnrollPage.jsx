@@ -146,6 +146,11 @@ export default function EnrollPage() {
     for (const key of ['utm_source', 'utm_medium', 'utm_campaign']) data[key] = params.get(key) ?? '';
     data.programme = choice;
 
+    if (!choice) {
+      setErrors({ programme: 'Please choose a programme to enrol.' });
+      return;
+    }
+
     setStatus('sending');
     setErrors({});
     track('enrol_submitted', { programme: choice || 'general' });
@@ -227,8 +232,10 @@ export default function EnrollPage() {
                 <input type="text" name="company" tabIndex={-1} autoComplete="off" aria-hidden="true" className="edt-hp" />
 
                 <Field id="enrol-programme" label="Programme" error={errors.programme}>
-                  <select id="enrol-programme" className="edt-input" value={choice} onChange={(e) => choose(e.target.value)} {...describe('programme')}>
-                    <option value={GENERAL}>Not sure yet / general enquiry</option>
+                  <select id="enrol-programme" className="edt-input" value={choice} onChange={(e) => choose(e.target.value)} required {...describe('programme')}>
+                    <option value="" disabled>
+                      Select a programme
+                    </option>
                     {openProgrammes.map((p) => (
                       <option key={p.slug} value={p.slug}>
                         {p.title}
@@ -346,9 +353,9 @@ export default function EnrollPage() {
                   </>
                 ) : (
                   <>
-                    <h2 className="edt-enrol__title">Not sure which programme?</h2>
+                    <h2 className="edt-enrol__title">Choose a programme</h2>
                     <p className="edt-enrol__text">
-                      Send your details and our team will suggest the right course, webinar or workshop for you.
+                      Pick the programme you want to join from the list, then fill in your details to enrol.
                     </p>
                     <Link to="/programmes" className="edt-enrol__more">
                       Browse all programmes →
