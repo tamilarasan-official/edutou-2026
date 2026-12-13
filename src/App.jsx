@@ -11,6 +11,7 @@ import AboutPage from './pages/AboutPage.jsx';
 import AboutTopicPage from './pages/AboutTopicPage.jsx';
 import ContactPage from './pages/ContactPage.jsx';
 import VerifyCertificatePage from './pages/VerifyCertificatePage.jsx';
+import CertificatePage from './pages/CertificatePage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
 
 export default function App() {
@@ -30,6 +31,7 @@ export default function App() {
         <Route path="enrol" element={<EnrollPage />} />
         <Route path="verify-certificate" element={<VerifyCertificatePage />} />
         <Route path="certifications" element={<VerifyCertificatePage />} />
+        <Route path="certificate" element={<CertificatePage />} />
         <Route path="certificates" element={<VerifyCertificatePage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
